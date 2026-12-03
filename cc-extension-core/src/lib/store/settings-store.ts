@@ -2,9 +2,12 @@ import { DeviceLayout, LayoutType } from "tangent-cc-lib";
 import browser, { Storage } from "webextension-polyfill";
 import { create, Mutate, StoreApi } from "zustand";
 import { persist, PersistStorage, StorageValue } from "zustand/middleware";
+import type { Language } from "../i18n/languages.js";
 import { createSelectors } from "./create-selectors.js";
 
 interface Settings {
+  /** The options page language; `null` follows the browser. */
+  language: Language | null;
   layoutType: LayoutType;
   layout: string;
   customDeviceLayouts: DeviceLayout[];
@@ -32,6 +35,7 @@ interface SettingsState extends Settings {
 type LayoutDependentSettingKey = keyof typeof liteSettingKeyMap;
 
 const defaultSettings: Settings = {
+  language: null,
   layoutType: "3d",
   layout: "cc1",
   customDeviceLayouts: [],

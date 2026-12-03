@@ -60,6 +60,7 @@ const DEFAULTS = {
   liteYPosition: 1,
   liteOpacity: 1,
   showThumb3Switch: true,
+  language: "en" as "en" | "zh-TW" | "ja" | null,
 };
 const state = () => useSettingsStore.getState();
 
@@ -257,6 +258,57 @@ describe("AppComponent: edit mode", () => {
       expect(await screen.findByText(/Drag to move/)).toBeTruthy();
       expect(screen.getByText(/Scroll up or down to adjust the transparency/)).toBeTruthy();
       expect(screen.getByText(/Click the reset button on the left/)).toBeTruthy();
+    });
+
+    it.each([
+      ["en", "Drag to move", "Scroll up or down to adjust", "Click the reset button"],
+      ["zh-TW", "拖曳即可移動", "上下捲動可調整透明度", "點選左側的重設按鈕"],
+      ["ja", "ドラッグして移動します", "上下にスクロールすると透明度", "左側のリセットボタン"],
+    ] as const)("is worded in %s", async (language, move, opacity, reset) => {
+      useSettingsStore.setState({ language });
+      setup();
+      enterEditMode();
+      clickButton("info");
+      expect(await screen.findByText(new RegExp(move))).toBeTruthy();
+      expect(screen.getByText(new RegExp(opacity))).toBeTruthy();
+      expect(screen.getByText(new RegExp(reset))).toBeTruthy();
+    });
+
+    it("has all three lines in every language", async () => {
+      const { MESSAGES } = await import("../i18n/messages.js");
+      for (const language of ["en", "zh-TW", "ja"] as const) {
+        const m = MESSAGES[language];
+        for (const line of [m.overlayHelpMove, m.overlayHelpOpacity, m.overlayHelpReset]) {
+          expect(line.trim(), language).not.toBe("");
+        }
+      }
+      expect(MESSAGES["zh-TW"].overlayHelpMove).not.toBe(MESSAGES.en.overlayHelpMove);
+      expect(MESSAGES.ja.overlayHelpMove).not.toBe(MESSAGES.en.overlayHelpMove);
+    });
+
+    it("follows a language change made on the options page while it is open", async () => {
+      setup();
+      enterEditMode();
+      clickButton("info");
+      await screen.findByText(/Drag to move/);
+      act(() => {
+        useSettingsStore.setState({ language: "ja" });
+      });
+      expect(await screen.findByText(/ドラッグして移動します/)).toBeTruthy();
+      expect(screen.queryByText(/Drag to move/)).toBeNull();
+    });
+
+    it("does not touch the language or the title of the page it is injected into", async () => {
+      document.documentElement.lang = "de";
+      const title = document.title;
+      useSettingsStore.setState({ language: "ja" });
+      setup();
+      enterEditMode();
+      clickButton("info");
+      await screen.findByText(/ドラッグして移動します/);
+      expect(document.documentElement.lang).toBe("de");
+      expect(document.title).toBe(title);
+      document.documentElement.lang = "";
     });
 
     it("closes with Escape", async () => {

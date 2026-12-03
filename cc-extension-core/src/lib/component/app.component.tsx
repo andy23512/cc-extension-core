@@ -3,6 +3,7 @@ import classNames from "classnames";
 import { MouseEvent, useEffect, useRef, useState, WheelEvent } from "react";
 import Moveable from "react-moveable";
 import { useNextText } from "../hook/use-next-text.js";
+import { useLanguage } from "../i18n/use-language.js";
 import { ReadNextText } from "../model/site-config.model.js";
 import { useSettingsStore } from "../store/settings-store.js";
 import { getViewBoxAspectRatio } from "../util/layout-dimension.util.js";
@@ -53,6 +54,7 @@ function AppComponent({
   const top = pixelAxisPosition(yPosition, height, containerHeight);
   const setSettings = useSettingsStore.use.set();
   const resetLayoutDisplay = useSettingsStore.use.resetLayoutDisplay();
+  const { messages } = useLanguage();
 
   useEffect(() => {
     function handleResize(entries: ResizeObserverEntry[]) {
@@ -182,9 +184,9 @@ function AppComponent({
             disableScrollLock
           >
             <div className="overflow-hidden p-1">
-              Drag to move. Drag the control points to resize. <br />
-              Scroll up or down to adjust the transparency. <br />
-              Click the reset button on the left to reset to default. <br />
+              {messages.overlayHelpMove} <br />
+              {messages.overlayHelpOpacity} <br />
+              {messages.overlayHelpReset} <br />
             </div>
           </Popover>
         </div>

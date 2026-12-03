@@ -48,6 +48,22 @@ points. Import `registerBackground` from `cc-extension-core/background`, not
 from the package root — the root barrel pulls in React and MUI, which would
 inflate the background service worker from a few KB to well over half a MB.
 
+## Languages
+
+The options page is available in English, Traditional Chinese (繁體中文) and
+Japanese (日本語). It starts in the browser's UI language (`browser.i18n.getUILanguage()`,
+then the preferred page languages), and a select at the top of the page lets the
+user pick another one. The choice is saved as the `language` setting in
+`browser.storage.local`; `null` means "follow the browser". Simplified Chinese
+and other languages fall back to English. Product names (CharaChorder, Master
+Forge, ...) and the names of imported device layouts and OS keyboard layouts are
+shown as they are.
+
+The overlay is translated too: the help popover behind its info button uses the
+same setting, so changing the language on the options page changes it as well.
+The strings live in `src/lib/i18n/messages/`; an extension's own name and description in the store
+are localized with the browser's `_locales` mechanism, not by this package.
+
 ## Theming
 
 Core components only ever reference semantic custom properties:

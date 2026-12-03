@@ -26,6 +26,7 @@ const state = () => useSettingsStore.getState();
 const custom = (id: string) => ({ id, name: id, layout: [[]] }) as never;
 
 const DEFAULTS = {
+  language: "en" as "en" | "zh-TW" | "ja" | null,
   layoutType: "3d" as "3d" | "lite",
   layout: "cc1",
   liteLayout: "cclite",
@@ -48,6 +49,8 @@ afterEach(() => {
 });
 
 const open = () => render(<OptionsComponent config={config} />);
+/** The language select comes first on the page, then the device layout select. */
+const deviceLayoutSelect = () => screen.getAllByRole("combobox")[1];
 const setStore = (patch: Partial<typeof DEFAULTS>) =>
   act(() => {
     useSettingsStore.setState(patch);
@@ -132,7 +135,7 @@ describe("OptionsComponent: layout type", () => {
 
   it("offers the Lite default layout under Lite, and the 3D presets under 3D", async () => {
     open();
-    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.mouseDown(deviceLayoutSelect());
     const three = within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
     expect(three).toEqual([
       "CharaChorder One / CharaChorder Two / CCU - Default",
@@ -143,7 +146,7 @@ describe("OptionsComponent: layout type", () => {
     cleanup();
     setStore({ layoutType: "lite", layout: "cclite" });
     open();
-    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.mouseDown(deviceLayoutSelect());
     const lite = within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
     expect(lite).toEqual(["CharaChorder Lite - Default"]);
   });
@@ -151,14 +154,14 @@ describe("OptionsComponent: layout type", () => {
 
 describe("OptionsComponent: device layout choice", () => {
   const pick = async (label: string) => {
-    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.mouseDown(deviceLayoutSelect());
     fireEvent.click(await screen.findByRole("option", { name: label }));
   };
 
   it("lists imported layouts after the presets", async () => {
     setStore({ customDeviceLayouts: [custom("mine.json"), custom("other.json")] });
     open();
-    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.mouseDown(deviceLayoutSelect());
     const options = within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
     expect(options.slice(-2)).toEqual(["mine.json", "other.json"]);
     expect(options).toHaveLength(6);
@@ -393,7 +396,7 @@ describe("OptionsComponent: importing a layout file", () => {
   it("lists the imported layout in the dropdown straight away", async () => {
     open();
     await chooseFile(history("ONE", [[1]]), "fresh.json");
-    fireEvent.mouseDown(screen.getAllByRole("combobox")[0]);
+    fireEvent.mouseDown(deviceLayoutSelect());
     const options = within(await screen.findByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
     expect(options).toContain("fresh.json");
   });

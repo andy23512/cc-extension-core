@@ -14,13 +14,15 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { ChangeEvent, MouseEvent, useState } from "react";
+import { ChangeEvent, MouseEvent, useEffect, useState } from "react";
 import {
   downloadDeviceLayout,
   KeyboardLayout,
   LayoutType,
 } from "tangent-cc-lib";
 import { KEYBOARD_LAYOUTS } from "../data/keyboard-layouts.js";
+import { isLanguage, LANGUAGES } from "../i18n/languages.js";
+import { useLanguage } from "../i18n/use-language.js";
 import { SiteConfig } from "../model/site-config.model.js";
 import { useSettingsStore } from "../store/settings-store.js";
 import {
@@ -43,8 +45,16 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
   const showThumb3Switch = useSettingsStore.use.showThumb3Switch();
   const highlightKeysEnabled = useSettingsStore.use.highlightKeysEnabled();
   const setSettings = useSettingsStore.use.set();
+  const { language, setLanguage, messages } = useLanguage();
 
-  const [status, setStatus] = useState<string>("");
+  // Only whether to show the message is kept, so it is worded in the language shown *now*
+  // (changing the language is itself a saved setting).
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = messages.optionsTitle(config.siteName);
+  }, [language, messages, config.siteName]);
 
   const defaultKeyboardLayout = KEYBOARD_LAYOUTS.find(
     (k) => k.id === "us",
@@ -130,13 +140,20 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
     showSavedMessage();
   };
 
+  const handleLanguageChange = (event: SelectChangeEvent) => {
+    if (isLanguage(event.target.value)) {
+      setLanguage(event.target.value);
+      showSavedMessage();
+    }
+  };
+
   const getKeyboardLayoutOptionLabel = (keyboardLayout: KeyboardLayout) =>
     keyboardLayout.name;
 
   function showSavedMessage() {
-    setStatus("Setting saved.");
+    setSaved(true);
     const id = setTimeout(() => {
-      setStatus("");
+      setSaved(false);
     }, 1000);
     return () => clearTimeout(id);
   }
@@ -157,14 +174,28 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
     <Box sx={{ maxWidth: "800px", mx: "auto" }}>
       <AppBar enableColorOnDark={true} position="static">
         <Typography variant="h6" sx={{ mx: 2 }}>
-          {config.siteName} CC Extension - Options
+          {messages.optionsTitle(config.siteName)}
         </Typography>
       </AppBar>
       <div className="p-3 flex flex-col items-center">
         <div className="mt-4">
+          <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+            <Select
+              size="small"
+              value={language}
+              onChange={handleLanguageChange}
+              inputProps={{ "aria-label": messages.language }}
+            >
+              {LANGUAGES.map(({ id, name }) => (
+                <MenuItem key={id} value={id}>
+                  {name}
+                </MenuItem>
+              ))}
+            </Select>
+          </Box>
           <ol className="list-inside list-decimal text-base space-y-2">
             <li>
-              Select a layout type.
+              {messages.selectLayoutType}
               <br />
               <ToggleButtonGroup
                 sx={{ mt: 1 }}
@@ -173,13 +204,14 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
                 exclusive
                 onChange={handleLayoutTypeChange}
               >
-                <ToggleButton value="3d">3D input device</ToggleButton>
-                <ToggleButton value="lite">Lite</ToggleButton>
+                <ToggleButton value="3d">{messages.layoutType3d}</ToggleButton>
+                <ToggleButton value="lite">
+                  {messages.layoutTypeLite}
+                </ToggleButton>
               </ToggleButtonGroup>
             </li>
             <li>
-              (Optional) Import a device layout file (the backup file from
-              CharaChorder Device Manager website).
+              {messages.importDeviceLayout}
               <br />
               <Button
                 sx={{ mt: 1 }}
@@ -188,7 +220,7 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
                 variant="contained"
                 tabIndex={-1}
               >
-                Choose File
+                {messages.chooseFile}
                 <input
                   className="opacity-0 size-[1px]"
                   type="file"
@@ -198,12 +230,12 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
               </Button>
             </li>
             <li>
-              Select a loaded device layout.
+              {messages.selectDeviceLayout}
               <div className="mt-2 flex gap-2">
                 {isLiteLayoutType ? (
                   <Select value={layout} onChange={handleLayoutChange}>
                     <MenuItem value="cclite">
-                      CharaChorder Lite - Default
+                      CharaChorder Lite - {messages.presetDefault}
                     </MenuItem>
                     {customDeviceLayouts.map((layout) => (
                       <MenuItem value={layout.id}>{layout.name}</MenuItem>
@@ -212,15 +244,19 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
                 ) : (
                   <Select value={layout} onChange={handleLayoutChange}>
                     <MenuItem value="cc1">
-                      CharaChorder One / CharaChorder Two / CCU - Default
+                      CharaChorder One / CharaChorder Two / CCU -{" "}
+                      {messages.presetDefault}
                     </MenuItem>
-                    <MenuItem value="m4g">Master Forge - Default</MenuItem>
+                    <MenuItem value="m4g">
+                      Master Forge - {messages.presetDefault}
+                    </MenuItem>
                     <MenuItem value="cc1-left-hand-only">
-                      CharaChorder One / CharaChorder Two / CCU - Left Hand Only
+                      CharaChorder One / CharaChorder Two / CCU -{" "}
+                      {messages.presetLeftHandOnly}
                     </MenuItem>
                     <MenuItem value="cc1-right-hand-only">
-                      CharaChorder One / CharaChorder Two / CCU - Right Hand
-                      Only
+                      CharaChorder One / CharaChorder Two / CCU -{" "}
+                      {messages.presetRightHandOnly}
                     </MenuItem>
                     {customDeviceLayouts.map((layout) => (
                       <MenuItem value={layout.id}>{layout.name}</MenuItem>
@@ -234,7 +270,7 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
                   tabIndex={-1}
                   onClick={handleDeviceLayoutExport}
                 >
-                  Export
+                  {messages.exportDeviceLayout}
                 </Button>
               </div>
             </li>
@@ -247,7 +283,7 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
                     onChange={handleShowThumb3SwitchChange}
                   />
                 }
-                label="Show Thumb 3 Switch"
+                label={messages.showThumb3Switch}
               />
             </li>
             <li>
@@ -258,11 +294,11 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
                     onChange={handleHighlightKeysEnabledChange}
                   />
                 }
-                label="Highlight Keys"
+                label={messages.highlightKeys}
               />
             </li>
             <li>
-              Select an OS keyboard layout.
+              {messages.selectOsKeyboardLayout}
               <br />
               <Autocomplete
                 sx={{ mt: 1 }}
@@ -276,8 +312,8 @@ export const OptionsComponent = ({ config }: OptionsComponentProps) => {
             </li>
           </ol>
           <Snackbar
-            open={!!status}
-            message={status}
+            open={saved}
+            message={saved ? messages.settingSaved : ""}
             anchorOrigin={{ horizontal: "center", vertical: "top" }}
           ></Snackbar>
         </div>
